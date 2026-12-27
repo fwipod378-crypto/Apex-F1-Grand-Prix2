@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>APEX F1 Grand Prix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --f1-red: #e10600;
+            --f1-panel: rgba(14, 15, 23, 0.9);
+            --f1-border: rgba(255, 255, 255, 0.14);
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #090a10;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+        }
+        .font-racing { font-family: 'Chakra Petch', sans-serif; }
+        .carbon-bg {
+            background-color: #101119;
+            background-image:
+                linear-gradient(45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.03) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.03) 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        }
+        .f1-card {
+            background: var(--f1-panel);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--f1-border);
+            box-shadow: 0 22px 55px rgba(0,0,0,0.65);
+        }
+        .f1-btn {
+            transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .f1-btn:hover:not(:disabled) { transform: translateY(-2px); }
+        .f1-btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+        .f1-btn-primary {
+            background: linear-gradient(135deg, #ff1e17 0%, #c40500 100%);
+            box-shadow: 0 8px 24px rgba(225, 6, 0, 0.45);
+        }
+        .f1-btn-primary:hover:not(:disabled) { box-shadow: 0 12px 30px rgba(225, 6, 0, 0.72); }
+        .f1-btn-gold {
+            background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
+            box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+        }
+        .rev-light {
+            width: 14px; height: 14px; border-radius: 50%;
+            background: #272733; box-shadow: inset 0 2px 4px rgba(0,0,0,0.7);
+        }
+        .rev-light.green { background: #22c55e; box-shadow: 0 0 12px #22c55e; }
+        .rev-light.red { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+        .rev-light.blue { background: #3b82f6; box-shadow: 0 0 12px #3b82f6; }
+        .start-light {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: #23232c; border: 3px solid #3f3f4e;
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.8);
+        }
+        .start-light.on {
+            background: radial-gradient(circle at 35% 35%, #ff6b66, #e10600 60%, #7a0000 100%);
+            border-color: #ff4a44; box-shadow: 0 0 25px rgba(225, 6, 0, 0.9);
+        }
+        .start-light.go {
+            background: radial-gradient(circle at 35% 35%, #86efac, #22c55e 60%, #14532d 100%);
+            border-color: #4ade80; box-shadow: 0 0 25px rgba(34, 197, 94, 0.9);
+        }
+        .blur-overlay-high { backdrop-filter: blur(10px) brightness(0.58); -webkit-backdrop-filter: blur(10px) brightness(0.58); }
+        .blur-overlay-medium { backdrop-filter: blur(5px) brightness(0.62); -webkit-backdrop-filter: blur(5px) brightness(0.62); }
+        .blur-overlay-low { backdrop-filter: blur(0px) brightness(0.56); -webkit-backdrop-filter: blur(0px) brightness(0.56); }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 14px rgba(0, 210, 255, 0.45); }
+            50% { box-shadow: 0 0 28px rgba(0, 210, 255, 0.95); }
+        }
+        .boost-active { animation: pulseGlow 0.35s infinite; }
+        @keyframes fadeOut { to { opacity: 0; pointer-events: none; } }
+        .fade-out { animation: fadeOut 0.55s ease forwards; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); border-radius: 999px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(225,6,0,0.65); border-radius: 999px; }
+
+        /* Scrollable Modal Backdrops & Wide-Screen Compact Shells */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding: 12px 16px;
+        }
+        .modal-card {
+            display: flex;
+            flex-direction: column;
+            margin: auto 0;
+            max-height: none;
+            overflow: visible;
+        }
+        .modal-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+        }
+
+        /* Compact Wide Map Select Modal */
+        #tracksModal .tracks-shell {
+            width: min(97vw, 1240px);
+        }
+        #tracksModal .tracks-body {
+            padding: 12px 18px 16px;
+        }
+        #tracksGrid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        @media (max-width: 900px) {
+            #tracksGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 560px) {
+            #tracksModal .tracks-body { padding: 10px 12px 14px; }
+            #tracksGrid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+        }
+        .track-preview-box {
+            width: 100%;
+            height: 86px;
+            padding: 6px 8px;
+            border-radius: 10px;
+            background: radial-gradient(circle at 50% 45%, rgba(30, 41, 59, 0.72) 0%, rgba(9, 13, 22, 0.96) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #steeringWheelWrap { touch-action: none; }
+        #steeringWheelSVG { filter: drop-shadow(0 12px 24px rgba(0,0,0,0.8)); will-change: transform; pointer-events: none; }
+    </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+    <!-- Fullscreen Game Canvas -->
+    <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+
+    <!-- Blurred Live Demo Backdrop -->
+    <div id="menuBackdrop" class="fixed inset-0 pointer-events-none transition-all duration-300 blur-overlay-high z-10">
+        <div class="w-full h-full" style="background: radial-gradient(circle at center, transparent 25%, rgba(8,8,14,0.82) 100%);"></div>
+    </div>
+
+    <!-- 1. LOADING SCREEN -->
+    <div id="loadingScreen" class="fixed inset-0 z-50 carbon-bg flex flex-col items-center justify-center p-6">
+        <div class="w-full max-w-md flex flex-col items-center">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-10 h-2 bg-red-600 rounded-sm skew-x-[-20deg]"></div>
+                <span class="font-racing italic font-bold text-5xl sm:text-6xl tracking-tight text-white">APEX <span class="text-red-600">F1</span></span>
+            </div>
+            <p class="font-racing text-xs sm:text-sm tracking-[0.35em] text-slate-400 uppercase mb-8">Grand Prix Championship</p>
+            <div id="loadingRevLights" class="flex items-center gap-2 sm:gap-3 mb-6">
+                <div class="rev-light"></div><div class="rev-light"></div><div class="rev-light"></div><div class="rev-light"></div><div class="rev-light"></div>
+                <div class="rev-light"></div><div class="rev-light"></div><div class="rev-light"></div><div class="rev-light"></div><div class="rev-light"></div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/60 mb-3">
+                <div id="loadingBar" class="h-full bg-gradient-to-r from-red-700 via-red-500 to-amber-400 w-0 transition-all duration-100 rounded-full"></div>
+            </div>
+            <div class="w-full flex justify-between text-xs font-racing tracking-widest text-slate-400">
+                <span id="loadingStatus">INIȚIALIZARE TELEMETRIE...</span>
+                <span id="loadingPercent">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. WIDESCREEN MAIN MENU -->
+    <div id="mainMenu" class="modal-backdrop z-20 items-center hidden">
+        <div class="modal-card w-full max-w-4xl f1-card rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-700 via-red-500 to-red-700"></div>
+
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-600/20 border border-red-500/40 text-red-400 text-[10px] font-bold tracking-[0.18em] uppercase mb-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+                        SEASON 2026 • WIDE
+                    </div>
+                    <h1 class="font-racing italic font-bold text-3xl sm:text-4xl tracking-tight text-white leading-none">
+                        APEX <span class="text-red-600">F1</span>
+                    </h1>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 lg:w-[390px]">
+                    <div class="bg-slate-900/80 border border-slate-700/60 rounded-xl px-2.5 py-2">
+                        <div id="lblMenuCareerTitle" class="text-[9px] uppercase tracking-widest text-amber-400">Carieră</div>
+                        <div class="font-racing font-bold text-sm sm:text-base text-white leading-tight"><span id="menuCareerProgress">1</span>/70</div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-700/60 rounded-xl px-2.5 py-2">
+                        <div id="lblSelectedTrackTitle" class="text-[9px] uppercase tracking-widest text-slate-400">Circuit</div>
+                        <div id="menuTrackName" class="font-racing font-bold text-sm sm:text-base text-white leading-tight truncate">Monza</div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-700/60 rounded-xl px-2.5 py-2">
+                        <div id="lblDifficultyTitle" class="text-[9px] uppercase tracking-widest text-slate-400">Dificultate</div>
+                        <div id="menuDiffName" class="font-racing font-bold text-sm sm:text-base text-sky-400 leading-tight truncate">Normal</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                <button id="btnStartCareer" class="f1-btn f1-btn-gold py-2.5 px-3 rounded-xl font-racing font-bold text-xs sm:text-sm tracking-wider uppercase text-white flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>🏆</span><span id="lblCareerBtn">CARIERĂ (70)</span>
+                </button>
+                <button id="btnStartQuickRace" class="f1-btn f1-btn-primary py-2.5 px-3 rounded-xl font-racing font-bold text-xs sm:text-sm tracking-wider uppercase text-white flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>▶</span><span id="lblQuickRaceBtn">CURSĂ RAPIDĂ</span>
+                </button>
+                <button id="btnOpenTracks" class="f1-btn bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/70 py-2.5 px-3 rounded-xl font-racing font-bold text-xs sm:text-sm tracking-wider uppercase text-white flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span class="text-red-500">🗺</span><span id="lblTracksBtn">CIRCUITE</span>
+                </button>
+                <button id="btnOpenSettings" class="f1-btn bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/70 py-2.5 px-3 rounded-xl font-racing font-bold text-xs sm:text-sm tracking-wider uppercase text-white flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span class="text-sky-400">⚙</span><span id="lblSettingsBtn">SETĂRI</span>
+                </button>
+            </div>
+
+            <div class="mt-3.5 pt-2.5 border-t border-slate-700/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span><kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-200 font-mono text-[10px]">WASD</kbd> / <kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-200 font-mono text-[10px]">↑↓←→</kbd> <span id="lblDriveHint">Condus</span></span>
+                    <span><kbd class="px-1 py-0.5 bg-slate-800 rounded text-cyan-300 font-mono text-[10px]">SPACE</kbd> ERS Boost</span>
+                    <span><kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-200 font-mono text-[10px]">P</kbd> <span id="lblPauseHint">Pauză</span></span>
+                </div>
+                <span id="menuControlModeBadge" class="font-racing uppercase tracking-wider text-slate-300">Control: Butoane / Tastatură</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 70-LEVEL CAREER MODAL -->
+    <div id="careerModal" class="modal-backdrop hidden">
+        <div class="modal-card w-full max-w-5xl f1-card rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3 shrink-0">
+                <div>
+                    <h2 id="lblCareerHeader" class="font-racing font-bold text-xl sm:text-2xl text-white uppercase tracking-wide leading-none">Mod Carieră • 70 Nivele</h2>
+                    <p id="lblCareerSub" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Deblochează nivelele prin clasarea pe Podium (Top 3)</p>
+                </div>
+                <button id="btnCloseCareer" class="f1-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-center text-white text-sm cursor-pointer">✕</button>
+            </div>
+            <div id="careerGrid" class="modal-body grid grid-cols-5 sm:grid-cols-7 md:grid-cols-10 gap-1.5 custom-scroll pr-1 max-h-[58vh]"></div>
+            <div class="mt-3 pt-2.5 border-t border-slate-700/60 flex items-center justify-between gap-2 shrink-0">
+                <button id="btnResetCareer" class="f1-btn px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-red-950/60 border border-slate-700 text-[11px] font-racing uppercase text-slate-300 cursor-pointer">Resetează progres</button>
+                <button id="btnCareerBack" class="f1-btn px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-racing text-xs uppercase tracking-wider cursor-pointer">Înapoi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. SPACIOUS WIDE MAP SELECT MODAL -->
+    <div id="tracksModal" class="modal-backdrop hidden">
+        <div class="modal-card tracks-shell f1-card rounded-2xl">
+            <div class="px-4 sm:px-5 py-2.5 border-b border-slate-800/80 flex items-center justify-between gap-3 shrink-0">
+                <div>
+                    <h2 id="lblSelectTrackHeader" class="font-racing font-bold text-lg sm:text-xl text-white uppercase tracking-wide leading-none">Selectează Circuitul</h2>
+                    <p id="lblSelectTrackSub" class="text-[11px] text-slate-400 mt-0.5">6 circuite legendare de Formula 1 — Alege circuitul și dificultatea AI</p>
+                </div>
+                <button id="btnCloseTracks" aria-label="Close" class="f1-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-center text-white text-sm cursor-pointer shrink-0">✕</button>
+            </div>
+            <div class="modal-body tracks-body custom-scroll">
+                <div class="mb-3">
+                    <div id="lblDiffSelectLabel" class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">Dificultate adversari AI</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="difficultyButtons">
+                        <button data-diff="easy" class="diff-btn f1-btn py-1.5 px-3 rounded-lg text-xs font-racing font-bold uppercase border cursor-pointer"></button>
+                        <button data-diff="normal" class="diff-btn f1-btn py-1.5 px-3 rounded-lg text-xs font-racing font-bold uppercase border cursor-pointer"></button>
+                        <button data-diff="pro" class="diff-btn f1-btn py-1.5 px-3 rounded-lg text-xs font-racing font-bold uppercase border cursor-pointer"></button>
+                        <button data-diff="legend" class="diff-btn f1-btn py-1.5 px-3 rounded-lg text-xs font-racing font-bold uppercase border cursor-pointer"></button>
+                    </div>
+                </div>
+                <div id="tracksGrid"></div>
+            </div>
+            <div class="px-4 sm:px-5 py-2.5 border-t border-slate-800/80 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2 text-xs text-slate-300 font-racing uppercase tracking-wider truncate">
+                    <span class="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
+                    <span id="tracksSelectedSummary" class="truncate">Monza • Normal</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="btnTracksBack" class="f1-btn px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-racing text-xs uppercase tracking-wider cursor-pointer">Înapoi</button>
+                    <button id="btnTracksRaceNow" class="f1-btn f1-btn-primary px-5 py-1.5 rounded-lg font-racing font-bold text-xs uppercase tracking-wider cursor-pointer">Intră în cursă</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. SETTINGS MODAL -->
+    <div id="settingsModal" class="modal-backdrop hidden">
+        <div class="modal-card w-full max-w-md f1-card rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3.5">
+                <h2 id="lblSettingsHeader" class="font-racing font-bold text-xl text-white uppercase tracking-wide">Setări</h2>
+                <button id="btnCloseSettings" class="f1-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-center text-white text-sm cursor-pointer">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-3.5">
+                <div>
+                    <label id="lblLanguageLabel" class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">Limbă / Language</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="btnLangRO" class="f1-btn py-2 rounded-lg font-racing font-bold text-xs border cursor-pointer">🇷🇴 RO</button>
+                        <button id="btnLangEN" class="f1-btn py-2 rounded-lg font-racing font-bold text-xs border cursor-pointer">🇬🇧 EN</button>
+                    </div>
+                </div>
+                <div>
+                    <label id="lblSoundLabel" class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">Efecte Sonore</label>
+                    <button id="btnToggleSound" class="f1-btn w-full py-2 rounded-lg font-racing font-bold text-xs uppercase border flex items-center justify-between px-2.5 cursor-pointer">
+                        <span id="lblSoundState">Sunet: PORNIT</span>
+                        <span id="soundIndicator" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+                    </button>
+                </div>
+            </div>
+            <div class="mb-3.5">
+                <label id="lblControlLabel" class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">Mod Control</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btnCtrlButtons" class="f1-btn py-2 px-2.5 rounded-lg font-racing font-bold text-xs border cursor-pointer">⌨ Tastatură / Butoane</button>
+                    <button id="btnCtrlWheel" class="f1-btn py-2 px-2.5 rounded-lg font-racing font-bold text-xs border cursor-pointer">🛞 Volan (Steering Wheel)</button>
+                </div>
+            </div>
+            <div class="mb-4">
+                <label id="lblGraphicsLabel" class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">Calitate Grafică</label>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button data-gfx="low" class="gfx-btn f1-btn py-2 rounded-lg font-racing font-bold text-xs uppercase border cursor-pointer"></button>
+                    <button data-gfx="medium" class="gfx-btn f1-btn py-2 rounded-lg font-racing font-bold text-xs uppercase border cursor-pointer"></button>
+                    <button data-gfx="high" class="gfx-btn f1-btn py-2 rounded-lg font-racing font-bold text-xs uppercase border cursor-pointer"></button>
+                </div>
+            </div>
+            <button id="btnSettingsDone" class="f1-btn f1-btn-primary w-full py-2.5 rounded-xl font-racing font-bold text-xs uppercase tracking-widest cursor-pointer">Salvează și închide</button>
+        </div>
+    </div>
+
+    <!-- 6. IN-GAME HUD -->
+    <div id="hudOverlay" class="fixed inset-0 z-20 pointer-events-none hidden flex flex-col justify-between p-2.5 sm:p-4">
+        <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <div id="hudLevelBadge" class="f1-card rounded-2xl px-3 py-2 border-amber-500/50 hidden">
+                    <div class="text-[9px] font-bold uppercase tracking-widest text-amber-400">LVL</div>
+                    <div id="hudLevelNum" class="font-racing font-bold text-xl sm:text-2xl text-white leading-none">1</div>
+                </div>
+                <div class="f1-card rounded-2xl px-3.5 py-2 flex items-center gap-3">
+                    <div>
+                        <div id="lblHudPos" class="text-[9px] font-bold uppercase tracking-widest text-slate-400">POZ</div>
+                        <div class="font-racing font-bold text-xl sm:text-2xl leading-none"><span id="hudPos" class="text-white">1</span><span class="text-slate-400 text-sm">/6</span></div>
+                    </div>
+                    <div class="w-px h-7 bg-slate-700"></div>
+                    <div>
+                        <div id="lblHudLap" class="text-[9px] font-bold uppercase tracking-widest text-slate-400">TUR</div>
+                        <div class="font-racing font-bold text-xl sm:text-2xl leading-none"><span id="hudLap" class="text-white">1</span><span id="hudTotalLaps" class="text-slate-400 text-sm">/3</span></div>
+                    </div>
+                </div>
+                <div class="hidden sm:flex f1-card rounded-2xl px-3.5 py-2 items-center gap-3">
+                    <div>
+                        <div id="lblHudTime" class="text-[9px] font-bold uppercase tracking-widest text-slate-400">TIMP</div>
+                        <div id="hudTime" class="font-racing font-bold text-lg text-white leading-none tabular-nums">00:00.0</div>
+                    </div>
+                    <div class="w-px h-7 bg-slate-700"></div>
+                    <div>
+                        <div id="lblHudBest" class="text-[9px] font-bold uppercase tracking-widest text-purple-400">BEST</div>
+                        <div id="hudBestLap" class="font-racing font-bold text-lg text-purple-300 leading-none tabular-nums">--:--.-</div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-start gap-2">
+                <div class="f1-card rounded-2xl p-1.5 hidden sm:block">
+                    <canvas id="minimapCanvas" width="136" height="96" class="block"></canvas>
+                </div>
+                <button id="btnPause" class="pointer-events-auto f1-btn f1-card w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-white hover:border-red-500 cursor-pointer">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="startLightsContainer" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none hidden">
+            <div class="f1-card rounded-3xl px-6 py-4 flex items-center gap-3 sm:gap-4 border-2 border-slate-700">
+                <div class="start-light"></div><div class="start-light"></div><div class="start-light"></div><div class="start-light"></div><div class="start-light"></div>
+            </div>
+            <div id="startLightsText" class="font-racing font-bold text-3xl sm:text-5xl text-white tracking-widest mt-4"></div>
+        </div>
+
+        <div class="flex items-end justify-between gap-2">
+            <div class="flex items-end gap-2 pointer-events-auto">
+                <div id="touchSteerButtons" class="flex items-center gap-2 lg:hidden">
+                    <button id="touchLeft" class="w-16 h-16 rounded-2xl f1-card flex items-center justify-center text-white text-2xl active:bg-red-600/70">◀</button>
+                    <button id="touchRight" class="w-16 h-16 rounded-2xl f1-card flex items-center justify-center text-white text-2xl active:bg-red-600/70">▶</button>
+                </div>
+                <div id="steeringWheelWrap" class="hidden relative w-32 h-32 sm:w-40 sm:h-40 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-full">
+                    <svg id="steeringWheelSVG" viewBox="0 0 160 160" class="w-full h-full">
+                        <circle cx="80" cy="80" r="64" fill="none" stroke="#181822" stroke-width="20"/>
+                        <circle cx="80" cy="80" r="64" fill="none" stroke="#334155" stroke-width="12"/>
+                        <rect x="74" y="8" width="12" height="16" rx="2" fill="#e10600"/>
+                        <path d="M22 80 H138" stroke="#1e293b" stroke-width="16" stroke-linecap="round"/>
+                        <path d="M80 80 V138" stroke="#1e293b" stroke-width="16" stroke-linecap="round"/>
+                        <rect x="50" y="56" width="60" height="46" rx="10" fill="#0b0f19" stroke="#e10600" stroke-width="2.5"/>
+                        <text x="80" y="80" text-anchor="middle" fill="#ffffff" font-family="Chakra Petch" font-weight="700" font-size="13">APEX F1</text>
+                        <circle cx="66" cy="92" r="3" fill="#22c55e"/><circle cx="80" cy="92" r="3" fill="#facc15"/><circle cx="94" cy="92" r="3" fill="#38bdf8"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="f1-card rounded-2xl px-4 py-2.5 flex items-center gap-4 mx-auto">
+                <div class="text-center min-w-[68px]">
+                    <div id="hudSpeed" class="font-racing font-bold text-3xl sm:text-4xl text-white leading-none tabular-nums">0</div>
+                    <div class="text-[9px] font-bold tracking-widest text-slate-400">KM/H</div>
+                </div>
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-red-600/20 border border-red-500/60 flex items-center justify-center font-racing font-bold text-xl sm:text-2xl text-red-400" id="hudGear">N</div>
+                <div class="pointer-events-auto flex flex-col gap-1 min-w-[115px] sm:min-w-[155px]">
+                    <button id="btnBoost" class="f1-btn px-3 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/70 text-cyan-300 font-racing font-bold text-xs tracking-widest uppercase flex items-center justify-between gap-2 cursor-pointer">
+                        <span>ERS / DRS</span><span id="hudBoostPct">100%</span>
+                    </button>
+                    <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                        <div id="hudBoostBar" class="h-full bg-gradient-to-r from-cyan-500 to-sky-300 w-full transition-all duration-75"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 pointer-events-auto lg:hidden">
+                <button id="touchBrake" class="w-14 h-16 rounded-2xl f1-card border-red-500/50 text-red-400 font-racing font-bold text-xs active:bg-red-600/70 active:text-white">BRK</button>
+                <button id="touchGas" class="w-16 h-16 rounded-2xl f1-card border-emerald-500/50 text-emerald-400 font-racing font-bold text-xs active:bg-emerald-600/70 active:text-white">GAS</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. PAUSE MODAL -->
+    <div id="pauseModal" class="modal-backdrop bg-black/60 backdrop-blur-sm items-center hidden">
+        <div class="modal-card w-full max-w-xs f1-card rounded-2xl p-5 text-center">
+            <h2 id="lblPauseTitle" class="font-racing font-bold text-2xl text-white uppercase tracking-widest mb-4">PAUZĂ</h2>
+            <div class="flex flex-col gap-2">
+                <button id="btnResume" class="f1-btn f1-btn-primary w-full py-2.5 rounded-xl font-racing font-bold text-sm uppercase tracking-wider cursor-pointer">Continuă</button>
+                <button id="btnPauseRestart" class="f1-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 w-full py-2 rounded-xl font-racing font-bold text-xs uppercase tracking-wider cursor-pointer">Reia cursa</button>
+                <button id="btnPauseMenu" class="f1-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 w-full py-2 rounded-xl font-racing font-bold text-xs uppercase tracking-wider text-slate-300 cursor-pointer">Meniu principal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. FINISH MODAL -->
+    <div id="finishModal" class="modal-backdrop bg-black/65 backdrop-blur-md items-center hidden">
+        <div class="modal-card w-full max-w-md f1-card rounded-2xl p-4 sm:p-5 text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-red-500 to-amber-400"></div>
+            <div id="lblFinishFlag" class="text-[11px] font-racing tracking-[0.28em] text-amber-400 uppercase mb-0.5">CURSĂ ÎNCHEIATĂ</div>
+            <h2 id="finishPositionText" class="font-racing font-bold text-4xl text-white mb-1">P1</h2>
+            <div id="finishUnlockMsg" class="text-[11px] font-racing uppercase tracking-widest text-emerald-400 mb-3 hidden"></div>
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <div class="bg-slate-900/80 border border-slate-700/60 rounded-xl p-2.5">
+                    <div id="lblResTotalTime" class="text-[9px] uppercase tracking-widest text-slate-400">Timp total</div>
+                    <div id="resTotalTime" class="font-racing font-bold text-lg text-white tabular-nums">00:00.0</div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-700/60 rounded-xl p-2.5">
+                    <div id="lblResBestLap" class="text-[9px] uppercase tracking-widest text-purple-400">Cel mai bun tur</div>
+                    <div id="resBestLap" class="font-racing font-bold text-lg text-purple-300 tabular-nums">00:00.0</div>
+                </div>
+            </div>
+            <div id="finishStandings" class="bg-slate-900/60 border border-slate-700/50 rounded-xl p-2 mb-3.5 text-left space-y-1 text-xs max-h-40 overflow-y-auto custom-scroll"></div>
+            <div class="flex flex-col gap-2">
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btnFinishRestart" class="f1-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 py-2 rounded-xl font-racing font-bold text-xs uppercase cursor-pointer">Restart</button>
+                    <button id="btnFinishNext" class="f1-btn f1-btn-primary py-2 rounded-xl font-racing font-bold text-xs uppercase cursor-pointer">Următorul</button>
+                </div>
+                <button id="btnFinishMenu" class="f1-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 py-2 rounded-xl font-racing font-bold text-[11px] uppercase text-slate-300 cursor-pointer">Meniu Principal</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        const I18N = {
+            ro: {
+                careerTitle: 'Carieră', selectedTrack: 'Circuit', difficultyTitle: 'Dificultate',
+                careerBtn: 'CARIERĂ (70)', quickRaceBtn: 'CURSĂ RAPIDĂ', tracksBtn: 'CIRCUITE', settingsBtn: 'SETĂRI',
+                driveHint: 'Condus', pauseHint: 'Pauză', ctrlButtons: '⌨ Tastatură / Butoane', ctrlWheel: '🛞 Volan',
+                ctrlBadgeButtons: 'Control: Butoane / Tastatură', ctrlBadgeWheel: 'Control: Volan Interactiv',
+                careerHeader: 'Mod Carieră • 70 Nivele', careerSub: 'Deblochează nivelele prin clasarea pe Podium (Top 3)', resetCareer: 'Resetează progres',
+                selectTrackHeader: 'Selectează Circuitul', selectTrackSub: '6 circuite legendare de Formula 1 — Alege circuitul și dificultatea AI',
+                diffSelectLabel: 'Dificultate adversari AI', back: 'Înapoi', raceNow: 'Intră în cursă',
+                settingsHeader: 'Setări', languageLabel: 'Limbă / Language', soundLabel: 'Efecte Sonore',
+                soundOn: 'Sunet: PORNIT', soundOff: 'Sunet: OPRIT', controlLabel: 'Mod Control', graphicsLabel: 'Calitate Grafică', saveClose: 'Salvează și închide',
+                pos: 'POZ', lap: 'TUR', time: 'TIMP', best: 'BEST', pauseTitle: 'PAUZĂ', resume: 'Continuă', restart: 'Reia cursa', mainMenu: 'Meniu principal',
+                finishFlag: 'CURSĂ ÎNCHEIATĂ', totalTime: 'Timp total', bestLap: 'Cel mai bun tur', nextTrack: 'Următorul',
+                unlockedMsg: 'NIVEL NOU DEBLOCAT!', goText: 'START!', lapsUnit: 'tururi', turnsUnit: 'viraje',
+                diff: { easy: 'Easy', normal: 'Normal', pro: 'Pro', legend: 'Legend' },
+                gfx: { low: 'Scăzută', medium: 'Medie', high: 'Ridicată' },
+                loadingSteps: ['INIȚIALIZARE TELEMETRIE...', 'ÎNCĂRCARE 6 CIRCUITE F1...', 'CONSTRUIRE BARIERE TECPRO...', 'PORNIRE MOTOARE V6...']
+            },
+            en: {
+                careerTitle: 'Career', selectedTrack: 'Track', difficultyTitle: 'Difficulty',
+                careerBtn: 'CAREER (70)', quickRaceBtn: 'QUICK RACE', tracksBtn: 'TRACKS', settingsBtn: 'SETTINGS',
+                driveHint: 'Drive', pauseHint: 'Pause', ctrlButtons: '⌨ Keyboard / Buttons', ctrlWheel: '🛞 Steering Wheel',
+                ctrlBadgeButtons: 'Control: Buttons / Keyboard', ctrlBadgeWheel: 'Control: Steering Wheel',
+                careerHeader: 'Career Mode • 70 Levels', careerSub: 'Unlock new levels by finishing on the Podium (Top 3)', resetCareer: 'Reset Progress',
+                selectTrackHeader: 'Select Track', selectTrackSub: '6 legendary Formula 1 circuits — Choose your track & AI difficulty',
+                diffSelectLabel: 'AI Opponent Difficulty', back: 'Back', raceNow: 'Race Now',
+                settingsHeader: 'Settings', languageLabel: 'Language / Limbă', soundLabel: 'Sound Effects',
+                soundOn: 'Sound: ON', soundOff: 'Sound: OFF', controlLabel: 'Control Mode', graphicsLabel: 'Graphics Quality', saveClose: 'Save & Close',
+                pos: 'POS', lap: 'LAP', time: 'TIME', best: 'BEST', pauseTitle: 'PAUSED', resume: 'Resume', restart: 'Restart', mainMenu: 'Main Menu',
+                finishFlag: 'RACE FINISHED', totalTime: 'Total Time', bestLap: 'Best Lap', nextTrack: 'Next',
+                unlockedMsg: 'NEW LEVEL UNLOCKED!', goText: 'LIGHTS OUT!', lapsUnit: 'laps', turnsUnit: 'turns',
+                diff: { easy: 'Easy', normal: 'Normal', pro: 'Pro', legend: 'Legend' },
+                gfx: { low: 'Low', medium: 'Medium', high: 'High' },
+                loadingSteps: ['INITIALIZING TELEMETRY...', 'LOADING 6 F1 CIRCUITS...', 'BUILDING TECPRO BARRIERS...', 'FIRING UP V6 ENGINES...']
+            }
+        };
+
+        const STORAGE_KEY = 'apex_f1_gp_save_v4';
+        const MAX_LEVELS = 70;
+
+        const state = {
+            lang: 'ro', graphics: 'high', controlMode: 'buttons', sound: true,
+            difficulty: 'normal', trackIndex: 0, raceMode: 'quick',
+            currentLevel: 1, unlockedLevel: 1, mode: 'loading',
+            totalLaps: 3, raceTime: 0, lapStartTime: 0, bestLap: Infinity,
+            countdownTimer: 0, countdownStage: 0, shake: 0,
+            aiSpeedOverride: null, playerGridPos: 0,
+            camera: { x: 0, y: 0, zoom: 1 }
+        };
+
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const d = JSON.parse(raw);
+                if (typeof d.unlockedLevel === 'number') state.unlockedLevel = Math.max(1, Math.min(MAX_LEVELS, d.unlockedLevel));
+                if (d.lang === 'ro' || d.lang === 'en') state.lang = d.lang;
+                if (['low','medium','high'].includes(d.graphics)) state.graphics = d.graphics;
+                if (['buttons','wheel'].includes(d.controlMode)) state.controlMode = d.controlMode;
+                if (['easy','normal','pro','legend'].includes(d.difficulty)) state.difficulty = d.difficulty;
+            } catch (_) {}
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    unlockedLevel: state.unlockedLevel, lang: state.lang,
+                    graphics: state.graphics, controlMode: state.controlMode, difficulty: state.difficulty
+                }));
+            } catch (_) {}
+        }
+
+        const DIFF_CONFIG = {
+            easy:   { speedMult: 0.76, cornerMult: 0.78, color: 'text-emerald-400', badge: 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' },
+            normal: { speedMult: 0.87, cornerMult: 0.88, color: 'text-sky-400',     badge: 'bg-sky-500/20 border-sky-500/50 text-sky-300' },
+            pro:    { speedMult: 0.96, cornerMult: 0.95, color: 'text-amber-400',   badge: 'bg-amber-500/20 border-amber-500/50 text-amber-300' },
+            legend: { speedMult: 1.04, cornerMult: 1.03, color: 'text-red-400',     badge: 'bg-red-500/20 border-red-500/50 text-red-300' }
+        };
+
+        function getLevelConfig(lvl) {
+            return {
+                level: lvl,
+                trackIdx: (lvl - 1) % 6,
+                laps: Math.min(5, 2 + Math.floor((lvl - 1) / 18)),
+                aiSpeed: 0.72 + ((lvl - 1) / (MAX_LEVELS - 1)) * 0.34,
+                gridSlot: Math.min(5, Math.floor((lvl - 1) / 12))
+            };
+        }
+
+        const TRACKS = [
+            { id: 'monza', name: 'Monza', country: 'IT', length: '5.79 km', descRO: 'Linii drepte rapide, viteză maximă', descEN: 'Fast straights, maximum top speed', width: 152, grassColor: '#1f4523', grassStripe: '#244e28', kerbColorA: '#e10600', kerbColorB: '#f8fafc', wallColorA: '#e10600', wallColorB: '#ffffff', points: [[-700,350],[350,350],[720,320],[820,140],[650,-40],[200,-110],[-200,-120],[-520,-260],[-820,-160],[-860,180]] },
+            { id: 'monaco', name: 'Monaco', country: 'MC', length: '3.34 km', descRO: 'Circuit stradal îngust și tehnic', descEN: 'Tight technical street circuit', width: 126, grassColor: '#28313d', grassStripe: '#2f3a48', kerbColorA: '#e10600', kerbColorB: '#ffffff', wallColorA: '#e10600', wallColorB: '#f1f5f9', points: [[-520,320],[180,320],[420,260],[500,80],[260,40],[340,-160],[100,-340],[-180,-240],[-120,-60],[-420,-120],[-620,40],[-650,220]] },
+            { id: 'silverstone', name: 'Silverstone', country: 'GB', length: '5.89 km', descRO: 'Viraje rapide și fluide', descEN: 'Sweeping high-speed corners', width: 146, grassColor: '#224828', grassStripe: '#28522f', kerbColorA: '#1d4ed8', kerbColorB: '#f8fafc', wallColorA: '#1d4ed8', wallColorB: '#ffffff', points: [[-620,320],[120,340],[580,260],[760,60],[520,-160],[220,-100],[40,-320],[-360,-340],[-640,-180],[-420,0],[-720,120]] },
+            { id: 'spa', name: 'Spa-Francorchamps', country: 'BE', length: '7.00 km', descRO: 'Circuit lung și spectaculos', descEN: 'Long flowing legendary track', width: 144, grassColor: '#1b3d24', grassStripe: '#21482b', kerbColorA: '#e10600', kerbColorB: '#facc15', wallColorA: '#e10600', wallColorB: '#facc15', points: [[-750,360],[-200,360],[120,260],[320,60],[720,20],[860,-220],[520,-380],[160,-220],[-180,-340],[-620,-240],[-760,20],[-880,220]] },
+            { id: 'suzuka', name: 'Suzuka', country: 'JP', length: '5.81 km', descRO: 'Viraje tehnice în ritm alert', descEN: 'Technical flowing S-curves', width: 136, grassColor: '#1f4222', grassStripe: '#254d28', kerbColorA: '#e10600', kerbColorB: '#f8fafc', wallColorA: '#e10600', wallColorB: '#f8fafc', points: [[-720,300],[-60,300],[460,340],[760,180],[600,-40],[320,40],[140,-140],[-40,-340],[-460,-300],[-620,-100],[-360,40],[-740,120]] },
+            { id: 'interlagos', name: 'Interlagos', country: 'BR', length: '4.31 km', descRO: 'Circuit ritmic cu viraje strânse', descEN: 'Rhythmic twists and hairpin turns', width: 140, grassColor: '#204923', grassStripe: '#265629', kerbColorA: '#16a34a', kerbColorB: '#facc15', wallColorA: '#16a34a', wallColorB: '#facc15', points: [[-560,320],[220,320],[620,240],[700,0],[440,-240],[120,-120],[-80,-320],[-440,-260],[-360,-20],[-680,60]] }
+        ];
+
+        function buildTrackSpline(rawPoints, samplesPerSeg = 22) {
+            const pts = [];
+            const n = rawPoints.length;
+            for (let i = 0; i < n; i++) {
+                const p0 = rawPoints[(i - 1 + n) % n], p1 = rawPoints[i], p2 = rawPoints[(i + 1) % n], p3 = rawPoints[(i + 2) % n];
+                for (let j = 0; j < samplesPerSeg; j++) {
+                    const t = j / samplesPerSeg, t2 = t * t, t3 = t2 * t;
+                    const x = 0.5 * ((2*p1[0]) + (-p0[0]+p2[0])*t + (2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2 + (-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3);
+                    const y = 0.5 * ((2*p1[1]) + (-p0[1]+p2[1])*t + (2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2 + (-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3);
+                    pts.push({ x, y, tx: 1, ty: 0, nx: 0, ny: 1 });
+                }
+            }
+            const m = pts.length;
+            for (let i = 0; i < m; i++) {
+                const prev = pts[(i - 1 + m) % m], next = pts[(i + 1) % m];
+                const dx = next.x - prev.x, dy = next.y - prev.y, len = Math.hypot(dx, dy) || 1;
+                pts[i].tx = dx / len; pts[i].ty = dy / len;
+                pts[i].nx = -pts[i].ty; pts[i].ny = pts[i].tx;
+            }
+            return pts;
+        }
+
+        let currentTrack = TRACKS[0], trackPoints = [], asphaltPattern = null;
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimapCanvas = document.getElementById('minimapCanvas');
+        const mCtx = minimapCanvas.getContext('2d');
+
+        function createAsphaltPattern() {
+            try {
+                const pc = document.createElement('canvas');
+                pc.width = 96; pc.height = 96;
+                const pctx = pc.getContext('2d');
+                pctx.fillStyle = '#262830'; pctx.fillRect(0, 0, 96, 96);
+                for (let i = 0; i < 600; i++) {
+                    const s = 30 + Math.floor(Math.random() * 24);
+                    pctx.fillStyle = `rgb(${s},${s+1},${s+4})`;
+                    pctx.fillRect(Math.random() * 96, Math.random() * 96, 2, 2);
+                }
+                return ctx.createPattern(pc, 'repeat');
+            } catch (_) { return null; }
+        }
+
+        function loadTrack(index) {
+            state.trackIndex = (index + TRACKS.length) % TRACKS.length;
+            currentTrack = TRACKS[state.trackIndex];
+            trackPoints = buildTrackSpline(currentTrack.points, 22);
+        }
+
+        class SoundEngine {
+            constructor() { this.ctx = null; this.engineOsc = null; this.engineGain = null; this.initialized = false; }
+            init() {
+                if (this.initialized) return;
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                    this.engineOsc = this.ctx.createOscillator();
+                    this.engineOsc.type = 'sawtooth';
+                    this.engineGain = this.ctx.createGain();
+                    this.engineGain.gain.value = 0;
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass'; filter.frequency.value = 540;
+                    this.engineOsc.connect(filter); filter.connect(this.engineGain); this.engineGain.connect(this.ctx.destination);
+                    this.engineOsc.start();
+                    this.initialized = true;
+                } catch (_) {}
+            }
+            resume() { try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (_) {} }
+            updateEngine(speedRatio, boosting, active) {
+                if (!this.initialized || !state.sound || !active) {
+                    if (this.engineGain && this.ctx) this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+                    return;
+                }
+                this.engineOsc.frequency.setTargetAtTime(75 + speedRatio * 235 + (boosting ? 60 : 0), this.ctx.currentTime, 0.04);
+                this.engineGain.gain.setTargetAtTime(0.02 + speedRatio * 0.038 + (boosting ? 0.018 : 0), this.ctx.currentTime, 0.05);
+            }
+            beep(freq = 600, duration = 0.16, vol = 0.08) {
+                if (!state.sound || !this.initialized) return;
+                try {
+                    const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                    osc.type = 'sine'; osc.frequency.value = freq; gain.gain.value = vol;
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start();
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (_) {}
+            }
+            boostWhoosh() { this.beep(290, 0.22, 0.045); }
+            impact(strength = 1) { this.beep(110 + Math.random() * 60, 0.11, Math.min(0.11, 0.04 * strength)); }
+        }
+        const sfx = new SoundEngine();
+
+        const TEAM_COLORS = [
+            { name: 'APEX (YOU)', body: '#e10600', accent: '#ffffff' },
+            { name: 'MERCURY', body: '#00d2be', accent: '#111827' },
+            { name: 'VELOCE', body: '#1e40af', accent: '#facc15' },
+            { name: 'PAPAYA', body: '#ff8000', accent: '#0ea5e9' },
+            { name: 'VERDE', body: '#006f62', accent: '#a3e635' },
+            { name: 'ALPINE', body: '#2563eb', accent: '#f472b6' }
+        ];
+
+        let cars = [], particles = [], tireMarks = [];
+
+        function spawnSparks(x, y, count = 8) {
+            if (state.graphics === 'low') return;
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2, sp = 70 + Math.random() * 210;
+                particles.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, life: 0.18 + Math.random()*0.2, maxLife: 0.4, size: 2 + Math.random()*2.2, color: Math.random() > 0.45 ? '#fde047' : '#fb923c' });
+            }
+        }
+
+        function createCar(id, isPlayer, spawnIdx) {
+            const p = trackPoints[spawnIdx % trackPoints.length];
+            const lateral = (id % 2 === 0 ? -1 : 1) * 26;
+            return {
+                id, isPlayer, name: TEAM_COLORS[id].name, color: TEAM_COLORS[id].body, accent: TEAM_COLORS[id].accent,
+                x: p.x + p.nx * lateral, y: p.y + p.ny * lateral, vx: 0, vy: 0,
+                angle: Math.atan2(p.ty, p.tx), speed: 0, steerVisual: 0,
+                maxSpeed: isPlayer ? 520 : 500, accel: isPlayer ? 375 : 345,
+                boostEnergy: 100, boosting: false, trackIdx: spawnIdx, lap: 1, progress: 0,
+                finished: false, finishTime: 0, aiOffset: (Math.random() - 0.5) * 38, aiSkill: 0.94 + Math.random() * 0.1
+            };
+        }
+
+        function resetRaceEntities() {
+            cars = []; particles = []; tireMarks = [];
+            const n = trackPoints.length;
+            const playerSlot = state.raceMode === 'career' ? state.playerGridPos : 0;
+            const slots = [0,1,2,3,4,5];
+            const tmp = slots[0]; slots[0] = slots[playerSlot]; slots[playerSlot] = tmp;
+            for (let i = 0; i < 6; i++) {
+                const spawnIdx = (n - 4 - slots[i] * 2 + n) % n;
+                cars.push(createCar(i, i === 0, spawnIdx));
+            }
+            state.raceTime = 0; state.lapStartTime = 0; state.bestLap = Infinity;
+            state.countdownTimer = 0; state.countdownStage = 0;
+            state.camera.x = cars[0].x; state.camera.y = cars[0].y;
+        }
+
+        const keys = { up: false, down: false, left: false, right: false, boost: false };
+        const MAX_WHEEL_DEG = 110;
+        let wheelSteerValue = 0, wheelAngleDeg = 0, activeWheelPointerId = null, prevPointerAngle = 0;
+
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+                if (!keys.boost && state.mode === 'racing') sfx.boostWhoosh();
+                keys.boost = true;
+            }
+            if ((e.code === 'KeyP' || e.code === 'Escape') && (state.mode === 'racing' || state.mode === 'paused')) togglePause();
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.boost = false;
+        });
+
+        function bindTouchButton(id, key) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const on = (e) => { e.preventDefault(); sfx.init(); sfx.resume(); keys[key] = true; };
+            const off = (e) => { e.preventDefault(); keys[key] = false; };
+            el.addEventListener('pointerdown', on);
+            el.addEventListener('pointerup', off);
+            el.addEventListener('pointercancel', off);
+            el.addEventListener('pointerleave', off);
+        }
+        bindTouchButton('touchLeft', 'left'); bindTouchButton('touchRight', 'right');
+        bindTouchButton('touchGas', 'up'); bindTouchButton('touchBrake', 'down'); bindTouchButton('btnBoost', 'boost');
+
+        const wheelWrap = document.getElementById('steeringWheelWrap');
+        const wheelSVG = document.getElementById('steeringWheelSVG');
+        function normalizeAngleDelta(d) { while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
+        function updateWheelVisual() {
+            wheelSVG.style.transform = `rotate(${wheelAngleDeg.toFixed(1)}deg)`;
+            wheelSteerValue = Math.max(-1, Math.min(1, wheelAngleDeg / MAX_WHEEL_DEG));
+        }
+        wheelWrap.addEventListener('pointerdown', (e) => {
+            if (activeWheelPointerId !== null) return;
+            e.preventDefault(); sfx.init(); sfx.resume();
+            activeWheelPointerId = e.pointerId;
+            try { wheelWrap.setPointerCapture(e.pointerId); } catch (_) {}
+            const rect = wheelWrap.getBoundingClientRect();
+            prevPointerAngle = Math.atan2(e.clientY - (rect.top + rect.height*0.5), e.clientX - (rect.left + rect.width*0.5)) * 180 / Math.PI;
+        });
+        wheelWrap.addEventListener('pointermove', (e) => {
+            if (e.pointerId !== activeWheelPointerId) return;
+            e.preventDefault();
+            const rect = wheelWrap.getBoundingClientRect();
+            const cur = Math.atan2(e.clientY - (rect.top + rect.height*0.5), e.clientX - (rect.left + rect.width*0.5)) * 180 / Math.PI;
+            wheelAngleDeg = Math.max(-MAX_WHEEL_DEG, Math.min(MAX_WHEEL_DEG, wheelAngleDeg + normalizeAngleDelta(cur - prevPointerAngle)));
+            prevPointerAngle = cur;
+            updateWheelVisual();
+        });
+        function releaseWheel(e) {
+            if (e.pointerId !== activeWheelPointerId) return;
+            try { wheelWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+            activeWheelPointerId = null;
+        }
+        wheelWrap.addEventListener('pointerup', releaseWheel);
+        wheelWrap.addEventListener('pointercancel', releaseWheel);
+
+        function findClosestTrackIdx(x, y, hintIdx) {
+            const n = trackPoints.length;
+            let bestIdx = hintIdx, bestDistSq = Infinity;
+            for (let off = -20; off <= 20; off++) {
+                const idx = (hintIdx + off + n) % n;
+                const dx = x - trackPoints[idx].x, dy = y - trackPoints[idx].y, d2 = dx*dx + dy*dy;
+                if (d2 < bestDistSq) { bestDistSq = d2; bestIdx = idx; }
+            }
+            return { idx: bestIdx, dist: Math.sqrt(bestDistSq) };
+        }
+
+        function updateCar(car, dt, demoMode = false) {
+            const n = trackPoints.length, prevIdx = car.trackIdx;
+            const closest = findClosestTrackIdx(car.x, car.y, car.trackIdx);
+            car.trackIdx = closest.idx;
+            const tp = trackPoints[car.trackIdx], halfTrack = currentTrack.width * 0.5;
+            const offTrack = closest.dist > halfTrack, diffCfg = DIFF_CONFIG[state.difficulty];
+            const aiSpeedFactor = (state.raceMode === 'career' && state.aiSpeedOverride) ? state.aiSpeedOverride : diffCfg.speedMult;
+
+            let throttle = 0, brake = 0, steer = 0, wantBoost = false;
+            if (car.isPlayer && !demoMode) {
+                throttle = keys.up ? 1 : 0; brake = keys.down ? 1 : 0;
+                const kb = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+                steer = (state.controlMode === 'wheel' && kb === 0) ? wheelSteerValue : kb;
+                wantBoost = keys.boost && car.boostEnergy > 4 && throttle > 0;
+            } else {
+                const target = trackPoints[(car.trackIdx + 7) % n];
+                const tx = target.x + target.nx * car.aiOffset, ty = target.y + target.ny * car.aiOffset;
+                let diff = Math.atan2(ty - car.y, tx - car.x) - car.angle;
+                while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
+                steer = Math.max(-1, Math.min(1, diff * 3.0));
+                const sharp = Math.abs(diff) > 0.42;
+                throttle = demoMode ? 1 : (sharp ? 0.58 : 1);
+                brake = demoMode ? 0 : (sharp && car.speed > 350 ? 0.42 : 0);
+            }
+
+            car.steerVisual += (steer - car.steerVisual) * Math.min(1, dt * 14);
+            if (wantBoost) {
+                car.boosting = true; car.boostEnergy = Math.max(0, car.boostEnergy - dt * 36);
+                if (car.isPlayer && state.graphics !== 'low') state.shake = Math.max(state.shake, 2.0);
+            } else {
+                car.boosting = false; car.boostEnergy = Math.min(100, car.boostEnergy + dt * 12);
+            }
+
+            const speedCapBase = (car.isPlayer && !demoMode) ? car.maxSpeed : car.maxSpeed * (demoMode ? 0.92 : aiSpeedFactor * car.aiSkill);
+            const speedCap = speedCapBase * (car.boosting ? 1.24 : 1) * (offTrack ? 0.72 : 1);
+            const fx = Math.cos(car.angle), fy = Math.sin(car.angle), rx = -fy, ry = fx;
+
+            if (throttle > 0) { const bm = car.boosting ? 1.55 : 1; car.vx += fx * car.accel * bm * throttle * dt; car.vy += fy * car.accel * bm * throttle * dt; }
+            if (brake > 0) { car.vx -= fx * 420 * brake * dt; car.vy -= fy * 420 * brake * dt; }
+
+            const fwd = Math.max(-130, Math.min(speedCap, car.vx*fx + car.vy*fy)) * Math.max(0, 1 - (offTrack ? 1.65 : 0.62) * dt);
+            const lat = (car.vx*rx + car.vy*ry) * Math.max(0, 1 - (offTrack ? 3.2 : 7.5) * dt);
+            car.vx = fx * fwd + rx * lat; car.vy = fy * fwd + ry * lat; car.speed = fwd;
+
+            car.angle += steer * (car.isPlayer && !demoMode ? 2.95 : 2.95 * diffCfg.cornerMult) * Math.min(1, Math.abs(car.speed) / 135) * (car.speed >= -5 ? 1 : -1) * dt;
+            car.x += car.vx * dt; car.y += car.vy * dt;
+
+            // Barrier wall slide & bounce
+            const signedOffset = (car.x - tp.x) * tp.nx + (car.y - tp.y) * tp.ny;
+            const wallLimit = halfTrack + 22;
+            if (Math.abs(signedOffset) > wallLimit) {
+                const side = signedOffset > 0 ? 1 : -1;
+                car.x = tp.x + tp.nx * side * wallLimit; car.y = tp.y + tp.ny * side * wallLimit;
+                const vn = car.vx*tp.nx + car.vy*tp.ny, vt = car.vx*tp.tx + car.vy*tp.ty;
+                if (vn * side > 0) {
+                    const nn = -side * Math.max(Math.abs(vn) * 0.42, 28), nt = vt * 0.84;
+                    car.vx = tp.tx*nt + tp.nx*nn; car.vy = tp.ty*nt + tp.ny*nn;
+                    car.speed = car.vx*fx + car.vy*fy;
+                    const imp = Math.min(1.5, Math.abs(vn) / 180);
+                    if (imp > 0.25) { spawnSparks(car.x + tp.nx*side*12, car.y + tp.ny*side*12, 8); if (car.isPlayer && !demoMode) { state.shake = Math.max(state.shake, 3.5*imp); sfx.impact(imp); } }
+                }
+            }
+
+            if (state.graphics !== 'low' && ((Math.abs(steer) > 0.72 && car.speed > 260) || offTrack)) {
+                tireMarks.push({ x: car.x - fx*14, y: car.y - fy*14, alpha: offTrack ? 0.28 : 0.34, color: offTrack ? '#6b4e31' : '#0f0f14' });
+                if (tireMarks.length > (state.graphics === 'high' ? 450 : 180)) tireMarks.shift();
+            }
+            if (state.graphics !== 'low' && car.boosting && Math.random() < 0.85) {
+                particles.push({ x: car.x - fx*22, y: car.y - fy*22, vx: -fx*130 + (Math.random()-0.5)*45, vy: -fy*130 + (Math.random()-0.5)*45, life: 0.24, maxLife: 0.24, size: 4.5 + Math.random()*4, color: Math.random() > 0.4 ? '#38bdf8' : '#f97316' });
+            }
+
+            if (!demoMode && !car.finished) {
+                if (prevIdx > n * 0.82 && car.trackIdx < n * 0.18) {
+                    if (car.isPlayer && car.lap >= 1) {
+                        const lt = state.raceTime - state.lapStartTime;
+                        if (lt > 5 && lt < state.bestLap) state.bestLap = lt;
+                        state.lapStartTime = state.raceTime;
+                    }
+                    car.lap++;
+                    if (car.lap > state.totalLaps) { car.finished = true; car.finishTime = state.raceTime; if (car.isPlayer) finishRace(); }
+                }
+                car.progress = car.lap * 10000 + car.trackIdx;
+            }
+        }
+
+        function resolveCarCollisions() {
+            const minDist = 30;
+            for (let i = 0; i < cars.length; i++) {
+                for (let j = i + 1; j < cars.length; j++) {
+                    const a = cars[i], b = cars[j], dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
+                    if (dist > 0 && dist < minDist) {
+                        const nx = dx / dist, ny = dy / dist, overlap = minDist - dist;
+                        a.x -= nx*overlap*0.52; a.y -= ny*overlap*0.52; b.x += nx*overlap*0.52; b.y += ny*overlap*0.52;
+                        const vn = (b.vx - a.vx)*nx + (b.vy - a.vy)*ny;
+                        if (vn < 0) {
+                            const knock = Math.max(-0.89 * vn, 48);
+                            a.vx -= nx*knock; a.vy -= ny*knock; b.vx += nx*knock; b.vy += ny*knock;
+                            spawnSparks((a.x+b.x)*0.5, (a.y+b.y)*0.5, 9);
+                            if (a.isPlayer || b.isPlayer) { state.shake = Math.max(state.shake, 4.2); sfx.impact(Math.min(1.4, knock/90)); }
+                        }
+                    }
+                }
+            }
+        }
+
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+            canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            asphaltPattern = createAsphaltPattern();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawTrack(c) {
+            const n = trackPoints.length;
+            if (!n) return;
+            const path = new Path2D();
+            path.moveTo(trackPoints[0].x, trackPoints[0].y);
+            for (let i = 1; i < n; i++) path.lineTo(trackPoints[i].x, trackPoints[i].y);
+            path.closePath();
+            c.lineJoin = 'round'; c.lineCap = 'round';
+
+            if (state.graphics !== 'low') { c.strokeStyle = '#9b8b6c'; c.lineWidth = currentTrack.width + 78; c.stroke(path); }
+            const buildSide = (off) => {
+                const sp = new Path2D();
+                for (let i = 0; i < n; i++) { const p = trackPoints[i], x = p.x + p.nx*off, y = p.y + p.ny*off; if (i===0) sp.moveTo(x,y); else sp.lineTo(x,y); }
+                sp.closePath(); return sp;
+            };
+            const wo = currentTrack.width*0.5 + 31, ow = buildSide(wo), iw = buildSide(-wo);
+            c.strokeStyle = currentTrack.wallColorA; c.lineWidth = 9; c.stroke(ow); c.stroke(iw);
+            c.save(); c.setLineDash([26,26]); c.strokeStyle = currentTrack.wallColorB; c.lineWidth = 9; c.stroke(ow); c.stroke(iw); c.restore();
+
+            c.strokeStyle = currentTrack.kerbColorA; c.lineWidth = currentTrack.width + 22; c.stroke(path);
+            c.save(); c.setLineDash([22,22]); c.strokeStyle = currentTrack.kerbColorB; c.lineWidth = currentTrack.width + 20; c.stroke(path); c.restore();
+            c.strokeStyle = '#f8fafc'; c.lineWidth = currentTrack.width + 5; c.stroke(path);
+            c.strokeStyle = (state.graphics !== 'low' && asphaltPattern) ? asphaltPattern : '#25272f'; c.lineWidth = currentTrack.width; c.stroke(path);
+
+            const s0 = trackPoints[0], sa = Math.atan2(s0.ty, s0.tx);
+            c.save(); c.translate(s0.x, s0.y); c.rotate(sa + Math.PI/2);
+            const hw = currentTrack.width/2, sq = 12;
+            for (let x = -hw; x < hw; x += sq) for (let r = 0; r < 2; r++) { c.fillStyle = ((Math.floor((x+hw)/sq)+r)%2===0)?'#fff':'#111'; c.fillRect(x, -sq+r*sq, sq, sq); }
+            c.restore();
+        }
+
+        function drawCar(c, car) {
+            c.save(); c.translate(car.x, car.y); c.rotate(car.angle);
+            if (state.graphics !== 'low') { c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(-1,3,21,11,0,0,Math.PI*2); c.fill(); }
+            c.fillStyle = '#0c0c10'; c.fillRect(-15,-12.5,9.5,5.2); c.fillRect(-15,7.3,9.5,5.2);
+            const fa = car.steerVisual * 0.35;
+            c.save(); c.translate(10.5,-9.8); c.rotate(fa); c.fillRect(-4.2,-2.3,8.4,4.6); c.restore();
+            c.save(); c.translate(10.5,9.8); c.rotate(fa); c.fillRect(-4.2,-2.3,8.4,4.6); c.restore();
+            c.fillStyle = car.accent; c.fillRect(-20.5,-10.5,5.2,21);
+            c.fillStyle = car.color;
+            c.beginPath(); c.moveTo(21,0); c.lineTo(13,-4.5); c.lineTo(4,-8.5); c.lineTo(-9,-8.5); c.lineTo(-16,-5); c.lineTo(-16,5); c.lineTo(-9,8.5); c.lineTo(4,8.5); c.lineTo(13,4.5); c.closePath(); c.fill();
+            c.fillStyle = car.accent; c.fillRect(16,-10.5,4.2,21);
+            c.fillStyle = '#0f172a'; c.beginPath(); c.ellipse(-2,0,6.2,3.6,0,0,Math.PI*2); c.fill();
+            c.fillStyle = car.isPlayer ? '#facc15' : '#f1f5f9'; c.beginPath(); c.arc(-2.5,0,2.7,0,Math.PI*2); c.fill();
+            if (car.boosting) { c.fillStyle = 'rgba(56,189,248,0.85)'; c.beginPath(); c.moveTo(-18,-3); c.lineTo(-32-Math.random()*8,0); c.lineTo(-18,3); c.closePath(); c.fill(); }
+            c.restore();
+        }
+
+        function drawMinimap() {
+            if (!trackPoints.length) return;
+            mCtx.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+            let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+            for (const p of trackPoints) { if(p.x<minX)minX=p.x; if(p.x>maxX)maxX=p.x; if(p.y<minY)minY=p.y; if(p.y>maxY)maxY=p.y; }
+            const pad = 12, scale = Math.min((minimapCanvas.width-pad*2)/Math.max(1,maxX-minX), (minimapCanvas.height-pad*2)/Math.max(1,maxY-minY));
+            const ox = (minimapCanvas.width-(maxX-minX)*scale)/2 - minX*scale, oy = (minimapCanvas.height-(maxY-minY)*scale)/2 - minY*scale;
+            mCtx.strokeStyle = 'rgba(255,255,255,0.45)'; mCtx.lineWidth = 4; mCtx.beginPath();
+            trackPoints.forEach((p,i) => { const x=p.x*scale+ox, y=p.y*scale+oy; if(i===0)mCtx.moveTo(x,y); else mCtx.lineTo(x,y); });
+            mCtx.closePath(); mCtx.stroke();
+            for (const car of cars) { mCtx.fillStyle = car.isPlayer ? '#fff' : car.color; mCtx.beginPath(); mCtx.arc(car.x*scale+ox, car.y*scale+oy, car.isPlayer?4.2:2.8, 0, Math.PI*2); mCtx.fill(); }
+        }
+
+        function renderScene() {
+            try {
+                const w = window.innerWidth, h = window.innerHeight;
+                ctx.fillStyle = currentTrack.grassColor; ctx.fillRect(0, 0, w, h);
+                const player = cars[0];
+                if (!player) return;
+                state.camera.x += (player.x - state.camera.x) * 0.14;
+                state.camera.y += (player.y - state.camera.y) * 0.14;
+                const tz = state.mode === 'menu' ? 1.12 : (player.boosting ? 0.90 : 0.98);
+                state.camera.zoom += (tz - state.camera.zoom) * 0.08;
+                let sx = 0, sy = 0;
+                if (state.shake > 0.1) { sx = (Math.random()-0.5)*state.shake*2; sy = (Math.random()-0.5)*state.shake*2; state.shake *= 0.84; }
+
+                ctx.save();
+                ctx.translate(w/2 + sx, h/2 + sy); ctx.scale(state.camera.zoom, state.camera.zoom); ctx.translate(-state.camera.x, -state.camera.y);
+                drawTrack(ctx);
+                for (const tm of tireMarks) { ctx.fillStyle = tm.color; ctx.globalAlpha = tm.alpha; ctx.fillRect(tm.x-3, tm.y-3, 6, 6); }
+                ctx.globalAlpha = 1;
+                for (const p of particles) { ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life/p.maxLife); ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill(); }
+                ctx.globalAlpha = 1;
+                for (const car of cars) drawCar(ctx, car);
+                ctx.restore();
+                if (state.mode === 'racing' || state.mode === 'countdown') drawMinimap();
+            } catch (_) {}
+        }
+
+        function formatTime(sec) {
+            if (!isFinite(sec)) return '--:--.-';
+            const m = Math.floor(sec/60), s = Math.floor(sec%60), d = Math.floor((sec%1)*10);
+            return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${d}`;
+        }
+
+        function updateHUD() {
+            const p = cars[0]; if (!p) return;
+            const sorted = [...cars].sort((a,b) => b.progress - a.progress);
+            document.getElementById('hudPos').textContent = sorted.findIndex(c => c.isPlayer) + 1;
+            document.getElementById('hudLap').textContent = Math.min(p.lap, state.totalLaps);
+            document.getElementById('hudTotalLaps').textContent = `/${state.totalLaps}`;
+            document.getElementById('hudTime').textContent = formatTime(state.raceTime);
+            document.getElementById('hudBestLap').textContent = formatTime(state.bestLap);
+            const kmh = Math.max(0, Math.round(Math.abs(p.speed) * 0.65));
+            document.getElementById('hudSpeed').textContent = kmh;
+            document.getElementById('hudGear').textContent = kmh < 5 ? 'N' : Math.min(8, Math.ceil(kmh / 42));
+            const pct = Math.round(p.boostEnergy);
+            document.getElementById('hudBoostPct').textContent = pct + '%';
+            document.getElementById('hudBoostBar').style.width = pct + '%';
+            document.getElementById('btnBoost').classList.toggle('boost-active', p.boosting);
+        }
+
+        function applyLanguage() {
+            const t = I18N[state.lang];
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('lblMenuCareerTitle', t.careerTitle); setTxt('menuCareerProgress', state.unlockedLevel);
+            setTxt('lblSelectedTrackTitle', t.selectedTrack); setTxt('lblDifficultyTitle', t.difficultyTitle);
+            setTxt('lblCareerBtn', t.careerBtn); setTxt('lblQuickRaceBtn', t.quickRaceBtn);
+            setTxt('lblTracksBtn', t.tracksBtn); setTxt('lblSettingsBtn', t.settingsBtn);
+            setTxt('lblDriveHint', t.driveHint); setTxt('lblPauseHint', t.pauseHint);
+            setTxt('menuControlModeBadge', state.controlMode === 'wheel' ? t.ctrlBadgeWheel : t.ctrlBadgeButtons);
+            setTxt('lblCareerHeader', t.careerHeader); setTxt('lblCareerSub', t.careerSub);
+            setTxt('btnResetCareer', t.resetCareer); setTxt('btnCareerBack', t.back);
+            setTxt('lblSelectTrackHeader', t.selectTrackHeader); setTxt('lblSelectTrackSub', t.selectTrackSub);
+            setTxt('lblDiffSelectLabel', t.diffSelectLabel); setTxt('btnTracksBack', t.back); setTxt('btnTracksRaceNow', t.raceNow);
+            setTxt('tracksSelectedSummary', `${currentTrack.name} • ${t.diff[state.difficulty]}`);
+            setTxt('lblSettingsHeader', t.settingsHeader); setTxt('lblLanguageLabel', t.languageLabel);
+            setTxt('lblSoundLabel', t.soundLabel); setTxt('lblSoundState', state.sound ? t.soundOn : t.soundOff);
+            setTxt('lblControlLabel', t.controlLabel); setTxt('btnCtrlButtons', t.ctrlButtons); setTxt('btnCtrlWheel', t.ctrlWheel);
+            setTxt('lblGraphicsLabel', t.graphicsLabel); setTxt('btnSettingsDone', t.saveClose);
+            setTxt('lblHudPos', t.pos); setTxt('lblHudLap', t.lap); setTxt('lblHudTime', t.time); setTxt('lblHudBest', t.best);
+            setTxt('lblPauseTitle', t.pauseTitle); setTxt('btnResume', t.resume); setTxt('btnPauseRestart', t.restart); setTxt('btnPauseMenu', t.mainMenu);
+            setTxt('lblFinishFlag', t.finishFlag); setTxt('lblResTotalTime', t.totalTime); setTxt('lblResBestLap', t.bestLap);
+            setTxt('btnFinishNext', t.nextTrack); setTxt('btnFinishMenu', t.mainMenu);
+            setTxt('menuTrackName', currentTrack.name);
+            const dEl = document.getElementById('menuDiffName');
+            dEl.textContent = t.diff[state.difficulty];
+            dEl.className = `font-racing font-bold text-base sm:text-lg leading-tight truncate ${DIFF_CONFIG[state.difficulty].color}`;
+
+            document.getElementById('btnLangRO').className = `f1-btn py-2 rounded-lg font-racing font-bold text-xs border cursor-pointer ${state.lang==='ro'?'bg-red-600/30 border-red-500 text-white':'bg-slate-800 border-slate-600 text-slate-400'}`;
+            document.getElementById('btnLangEN').className = `f1-btn py-2 rounded-lg font-racing font-bold text-xs border cursor-pointer ${state.lang==='en'?'bg-red-600/30 border-red-500 text-white':'bg-slate-800 border-slate-600 text-slate-400'}`;
+            document.getElementById('btnCtrlButtons').className = `f1-btn py-2 px-2.5 rounded-lg font-racing font-bold text-xs border cursor-pointer ${state.controlMode==='buttons'?'bg-red-600/30 border-red-500 text-white':'bg-slate-800 border-slate-600 text-slate-400'}`;
+            document.getElementById('btnCtrlWheel').className = `f1-btn py-2 px-2.5 rounded-lg font-racing font-bold text-xs border cursor-pointer ${state.controlMode==='wheel'?'bg-sky-600/30 border-sky-400 text-white':'bg-slate-800 border-slate-600 text-slate-400'}`;
+
+            const isWheel = state.controlMode === 'wheel';
+            document.getElementById('steeringWheelWrap').classList.toggle('hidden', !isWheel);
+            document.getElementById('touchSteerButtons').classList.toggle('hidden', isWheel);
+
+            document.querySelectorAll('.gfx-btn').forEach(btn => {
+                const g = btn.dataset.gfx; btn.textContent = t.gfx[g];
+                btn.className = `gfx-btn f1-btn py-2 rounded-lg font-racing font-bold text-xs uppercase border cursor-pointer ${state.graphics===g?'bg-red-600/30 border-red-500 text-white':'bg-slate-800 border-slate-600 text-slate-400'}`;
+            });
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                const d = btn.dataset.diff; btn.textContent = t.diff[d];
+                btn.className = `diff-btn f1-btn py-1.5 px-3 rounded-lg text-xs font-racing font-bold uppercase border cursor-pointer ${state.difficulty===d?'bg-red-600/30 border-red-500 text-white shadow-[0_0_15px_rgba(225,6,0,0.35)]':'bg-slate-800/80 border-slate-700 text-slate-400 hover:border-slate-500'}`;
+            });
+            document.getElementById('menuBackdrop').className = `fixed inset-0 pointer-events-none transition-all duration-300 z-10 blur-overlay-${state.graphics}`;
+            renderTrackCards();
+            renderCareerGrid();
+        }
+
+        function renderCareerGrid() {
+            const grid = document.getElementById('careerGrid'); grid.innerHTML = '';
+            for (let i = 1; i <= MAX_LEVELS; i++) {
+                const unlocked = i <= state.unlockedLevel, cfg = getLevelConfig(i);
+                const btn = document.createElement('button'); btn.disabled = !unlocked;
+                btn.className = `f1-btn rounded-lg p-1.5 border flex flex-col items-center justify-center min-h-[42px] ${unlocked ? (i===state.unlockedLevel?'bg-amber-500/25 border-amber-400 text-white cursor-pointer':'bg-slate-800/90 border-slate-600 text-white hover:border-red-500 cursor-pointer') : 'bg-slate-900/50 border-slate-800 text-slate-600 cursor-not-allowed'}`;
+                btn.innerHTML = `<span class="font-racing font-bold text-xs leading-none">${i}</span><span class="text-[8px] uppercase mt-0.5 ${unlocked?'text-slate-300':'text-slate-700'}">${TRACKS[cfg.trackIdx].country}</span>`;
+                if (unlocked) btn.addEventListener('click', () => startCareerLevel(i));
+                grid.appendChild(btn);
+            }
+        }
+
+        function renderTrackCards() {
+            const grid = document.getElementById('tracksGrid'); grid.innerHTML = '';
+            const t = I18N[state.lang], diffBadge = DIFF_CONFIG[state.difficulty].badge;
+            TRACKS.forEach((tr, idx) => {
+                const selected = idx === state.trackIndex;
+                const card = document.createElement('button'); card.type = 'button';
+                card.className = `f1-btn text-left rounded-xl p-2.5 border cursor-pointer flex flex-col gap-1.5 min-w-0 ${selected?'bg-red-600/20 border-red-500 shadow-[0_0_20px_rgba(225,6,0,0.3)]':'bg-slate-900/85 border-slate-700/75 hover:border-slate-500'}`;
+                let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+                tr.points.forEach(p => { if(p[0]<minX)minX=p[0]; if(p[0]>maxX)maxX=p[0]; if(p[1]<minY)minY=p[1]; if(p[1]>maxY)maxY=p[1]; });
+                const vw = 320, vh = 140, pad = 16;
+                const scale = Math.min((vw-pad*2)/Math.max(1,maxX-minX), (vh-pad*2)/Math.max(1,maxY-minY));
+                const ox = (vw-(maxX-minX)*scale)*0.5 - minX*scale, oy = (vh-(maxY-minY)*scale)*0.5 - minY*scale;
+                const d = tr.points.map((p,i) => `${i===0?'M':'L'} ${(p[0]*scale+ox).toFixed(1)} ${(p[1]*scale+oy).toFixed(1)}`).join(' ') + ' Z';
+                const sx = (tr.points[0][0]*scale+ox).toFixed(1), sy = (tr.points[0][1]*scale+oy).toFixed(1);
+                card.innerHTML = `
+                    <div class="track-preview-box">
+                        <svg viewBox="0 0 ${vw} ${vh}" class="w-full h-full overflow-visible" preserveAspectRatio="xMidYMid meet">
+                            <path d="${d}" fill="none" stroke="rgba(15,23,42,0.9)" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+                            <path d="${d}" fill="none" stroke="${selected?'#ff2a24':'#e2e8f0'}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+                            <circle cx="${sx}" cy="${sy}" r="5.5" fill="#22c55e" stroke="#fff" stroke-width="2"/>
+                        </svg>
+                    </div>
+                    <div class="flex flex-col gap-0.5">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="font-racing font-bold text-sm sm:text-base text-white leading-tight truncate">${tr.name}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700 shrink-0">${tr.country}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 leading-tight truncate">${state.lang==='ro'?tr.descRO:tr.descEN}</p>
+                        <div class="flex items-center justify-between gap-1.5 pt-1.5 mt-0.5 border-t border-slate-800 text-[10px] font-racing uppercase">
+                            <span class="text-slate-300 truncate">${tr.length} • 3 ${t.lapsUnit} • ${tr.points.length} ${t.turnsUnit}</span>
+                            <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold shrink-0 ${diffBadge}">${t.diff[state.difficulty]}</span>
+                        </div>
+                    </div>`;
+                card.addEventListener('click', () => { state.raceMode='quick'; state.aiSpeedOverride=null; loadTrack(idx); resetRaceEntities(); applyLanguage(); });
+                grid.appendChild(card);
+            });
+        }
+
+        function showScreen(screen) {
+            ['mainMenu','careerModal','tracksModal','settingsModal','hudOverlay','pauseModal','finishModal'].forEach(id => {
+                const map = { mainMenu:'menu', careerModal:'career', tracksModal:'tracks', settingsModal:'settings', hudOverlay:'hud', pauseModal:'pause', finishModal:'finish' };
+                document.getElementById(id).classList.toggle('hidden', map[id] !== screen);
+            });
+            document.getElementById('menuBackdrop').classList.toggle('hidden', screen === 'hud');
+        }
+
+        function startCareerLevel(lvl) {
+            const cfg = getLevelConfig(lvl);
+            state.raceMode='career'; state.currentLevel=lvl; state.totalLaps=cfg.laps; state.aiSpeedOverride=cfg.aiSpeed; state.playerGridPos=cfg.gridSlot;
+            loadTrack(cfg.trackIdx);
+            document.getElementById('hudLevelBadge').classList.remove('hidden');
+            document.getElementById('hudLevelNum').textContent = lvl;
+            startRace();
+        }
+        function startQuickRace() {
+            state.raceMode='quick'; state.totalLaps=3; state.aiSpeedOverride=null; state.playerGridPos=0;
+            document.getElementById('hudLevelBadge').classList.add('hidden');
+            startRace();
+        }
+        function startRace() {
+            sfx.init(); sfx.resume();
+            wheelAngleDeg=0; wheelSteerValue=0; activeWheelPointerId=null; updateWheelVisual();
+            resetRaceEntities(); showScreen('hud');
+            state.mode='countdown'; state.countdownTimer=0; state.countdownStage=0;
+            document.getElementById('startLightsContainer').classList.remove('hidden');
+            document.getElementById('startLightsText').textContent='';
+            document.querySelectorAll('.start-light').forEach(l => l.classList.remove('on','go'));
+        }
+        function togglePause() {
+            if (state.mode==='racing') { state.mode='paused'; showScreen('pause'); }
+            else if (state.mode==='paused') { state.mode='racing'; showScreen('hud'); }
+        }
+        function finishRace() {
+            state.mode='finished';
+            const sorted=[...cars].sort((a,b)=>b.progress-a.progress);
+            const pos=sorted.findIndex(c=>c.isPlayer)+1;
+            document.getElementById('finishPositionText').textContent=`P${pos}`;
+            document.getElementById('resTotalTime').textContent=formatTime(state.raceTime);
+            document.getElementById('resBestLap').textContent=formatTime(state.bestLap);
+            const msg=document.getElementById('finishUnlockMsg');
+            if (state.raceMode==='career' && pos<=3 && state.currentLevel===state.unlockedLevel && state.unlockedLevel<MAX_LEVELS) {
+                state.unlockedLevel++; saveProgress(); msg.textContent=I18N[state.lang].unlockedMsg; msg.classList.remove('hidden');
+            } else msg.classList.add('hidden');
+            document.getElementById('finishStandings').innerHTML = sorted.map((c,i) => `<div class="flex items-center justify-between px-2 py-1 rounded-lg ${c.isPlayer?'bg-red-600/20 border border-red-500/40':''}"><div class="flex items-center gap-2"><span class="font-racing font-bold text-slate-400 w-5">P${i+1}</span><span class="w-2.5 h-2.5 rounded-full" style="background:${c.color}"></span><span class="font-racing font-bold ${c.isPlayer?'text-white':'text-slate-300'}">${c.name}</span></div><span class="text-xs font-racing text-slate-400">${c.isPlayer?formatTime(state.raceTime):'+'+(i*1.3).toFixed(1)+'s'}</span></div>`).join('');
+            showScreen('finish');
+        }
+
+        document.getElementById('btnStartCareer').addEventListener('click', () => { renderCareerGrid(); showScreen('career'); });
+        document.getElementById('btnCloseCareer').addEventListener('click', () => showScreen('menu'));
+        document.getElementById('btnCareerBack').addEventListener('click', () => showScreen('menu'));
+        document.getElementById('btnResetCareer').addEventListener('click', () => { state.unlockedLevel=1; saveProgress(); applyLanguage(); });
+        document.getElementById('btnStartQuickRace').addEventListener('click', startQuickRace);
+        document.getElementById('btnOpenTracks').addEventListener('click', () => showScreen('tracks'));
+        document.getElementById('btnCloseTracks').addEventListener('click', () => showScreen('menu'));
+        document.getElementById('btnTracksBack').addEventListener('click', () => showScreen('menu'));
+        document.getElementById('btnTracksRaceNow').addEventListener('click', startQuickRace);
+        document.getElementById('btnOpenSettings').addEventListener('click', () => showScreen('settings'));
+        document.getElementById('btnCloseSettings').addEventListener('click', () => showScreen('menu'));
+        document.getElementById('btnSettingsDone').addEventListener('click', () => showScreen('menu'));
+        document.getElementById('btnLangRO').addEventListener('click', () => { state.lang='ro'; saveProgress(); applyLanguage(); });
+        document.getElementById('btnLangEN').addEventListener('click', () => { state.lang='en'; saveProgress(); applyLanguage(); });
+        document.getElementById('btnCtrlButtons').addEventListener('click', () => { state.controlMode='buttons'; saveProgress(); applyLanguage(); });
+        document.getElementById('btnCtrlWheel').addEventListener('click', () => { state.controlMode='wheel'; saveProgress(); applyLanguage(); });
+        document.querySelectorAll('.gfx-btn').forEach(b => b.addEventListener('click', () => { state.graphics=b.dataset.gfx; saveProgress(); applyLanguage(); }));
+        document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', () => { state.difficulty=b.dataset.diff; saveProgress(); applyLanguage(); }));
+        document.getElementById('btnToggleSound').addEventListener('click', () => {
+            state.sound=!state.sound;
+            document.getElementById('soundIndicator').className = state.sound ? 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]' : 'w-3 h-3 rounded-full bg-slate-600';
+            applyLanguage();
+        });
+        document.getElementById('btnPause').addEventListener('click', togglePause);
+        document.getElementById('btnResume').addEventListener('click', togglePause);
+        document.getElementById('btnPauseRestart').addEventListener('click', () => state.raceMode==='career'?startCareerLevel(state.currentLevel):startQuickRace());
+        document.getElementById('btnPauseMenu').addEventListener('click', () => { state.mode='menu'; applyLanguage(); showScreen('menu'); });
+        document.getElementById('btnFinishRestart').addEventListener('click', () => state.raceMode==='career'?startCareerLevel(state.currentLevel):startQuickRace());
+        document.getElementById('btnFinishNext').addEventListener('click', () => {
+            if (state.raceMode==='career' && state.currentLevel<MAX_LEVELS && state.currentLevel<state.unlockedLevel) startCareerLevel(state.currentLevel+1);
+            else { loadTrack(state.trackIndex+1); startQuickRace(); }
+        });
+        document.getElementById('btnFinishMenu').addEventListener('click', () => { state.mode='menu'; applyLanguage(); showScreen('menu'); });
+
+        let lastTime = performance.now();
+        function loop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+            if (activeWheelPointerId === null && Math.abs(wheelAngleDeg) > 0.25) {
+                wheelAngleDeg *= Math.pow(0.015, dt);
+                if (Math.abs(wheelAngleDeg) < 0.25) wheelAngleDeg = 0;
+                updateWheelVisual();
+            }
+            if (state.mode==='menu' || state.mode==='loading') {
+                cars.forEach(c => updateCar(c, dt, true)); resolveCarCollisions(); sfx.updateEngine(0, false, false);
+            } else if (state.mode==='countdown') {
+                state.countdownTimer += dt;
+                const lights = document.querySelectorAll('.start-light'), stage = Math.floor(state.countdownTimer / 0.65);
+                if (stage > state.countdownStage && stage <= 5) { state.countdownStage = stage; lights[stage-1].classList.add('on'); sfx.beep(440, 0.14, 0.08); }
+                if (state.countdownTimer >= 3.8) {
+                    lights.forEach(l => { l.classList.remove('on'); l.classList.add('go'); });
+                    document.getElementById('startLightsText').textContent = I18N[state.lang].goText;
+                    sfx.beep(880, 0.35, 0.1); state.mode = 'racing';
+                    setTimeout(() => document.getElementById('startLightsContainer').classList.add('hidden'), 650);
+                }
+                updateHUD(); sfx.updateEngine(0.15, false, true);
+            } else if (state.mode==='racing') {
+                state.raceTime += dt; cars.forEach(c => updateCar(c, dt, false)); resolveCarCollisions(); updateHUD();
+                const p = cars[0]; sfx.updateEngine(Math.abs(p.speed)/p.maxSpeed, p.boosting, true);
+            } else sfx.updateEngine(0, false, false);
+
+            for (let i = particles.length-1; i >= 0; i--) { const p = particles[i]; p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt; if (p.life <= 0) particles.splice(i,1); }
+            renderScene();
+            requestAnimationFrame(loop);
+        }
+
+        function runLoadingScreen() {
+            const bar = document.getElementById('loadingBar'), pctEl = document.getElementById('loadingPercent'), statusEl = document.getElementById('loadingStatus');
+            const lights = document.querySelectorAll('#loadingRevLights .rev-light');
+            let pct = 0;
+            const timer = setInterval(() => {
+                pct = Math.min(100, pct + 5 + Math.random() * 7);
+                bar.style.width = pct + '%'; pctEl.textContent = Math.floor(pct) + '%';
+                statusEl.textContent = I18N[state.lang].loadingSteps[Math.min(3, Math.floor(pct / 26))];
+                const lit = Math.floor((pct / 100) * lights.length);
+                lights.forEach((el,i) => { el.className = 'rev-light'; if (i<lit) el.classList.add(i<4?'green':(i<8?'red':'blue')); });
+                if (pct >= 100) {
+                    clearInterval(timer);
+                    setTimeout(() => {
+                        const ls = document.getElementById('loadingScreen');
+                        ls.classList.add('fade-out'); state.mode = 'menu'; showScreen('menu');
+                        setTimeout(() => ls.remove(), 600);
+                    }, 250);
+                }
+            }, 80);
+        }
+
+        loadProgress();
+        resizeCanvas();
+        loadTrack(0);
+        resetRaceEntities();
+        applyLanguage();
+        runLoadingScreen();
+        requestAnimationFrame(loop);
+    })();
+    </script>
+</body>
+</html>
